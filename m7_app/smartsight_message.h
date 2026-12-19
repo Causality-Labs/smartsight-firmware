@@ -8,6 +8,7 @@
 #define SS_OP_MOVE 0x00
 #define SS_OP_CTRL 0x01
 #define SS_OP_PROBE 0x02
+#define SS_OP_SPEED 0x03
 #define SS_OP_TELEMETRY 0x80
 
 #define SS_CTRL_ENABLE 0x01
@@ -39,11 +40,18 @@ typedef struct
 
 typedef struct
 {
+    int32_t pan_step_cdeg;
+    int32_t tilt_step_cdeg;
+} ss_speed_payload_t;
+
+typedef struct
+{
     ss_header_t header;
     union
     {
         ss_position_payload_t position;
         ss_ctrl_payload_t ctrl;
+        ss_speed_payload_t speed;
     } payload;
 } ss_cmd_t;
 
@@ -63,6 +71,8 @@ _Static_assert(sizeof(ss_position_payload_t) == 8,
                "ss_position_payload_t does not match spec");
 _Static_assert(sizeof(ss_ctrl_payload_t) == 4,
               "ss_ctrl_payload_t does not match spec");
+_Static_assert(sizeof(ss_speed_payload_t) == 8,
+               "ss_speed_payload_t does not match spec");
 _Static_assert(sizeof(ss_cmd_t) == 12,
                "ss_cmd_t does not match spec");
 _Static_assert(sizeof(ss_tel_t) == 20,

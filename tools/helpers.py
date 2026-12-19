@@ -21,8 +21,8 @@ def at_position(pan_deg, tilt_deg, tol=spec.POSITION_TOL_DEG):
     return predicate
 
 
-def travel_timeout(distance_deg):
-    return distance_deg / spec.MAX_SPEED_DEG_S * 1.5 + 1.0
+def travel_timeout(distance_deg, speed_deg_s=spec.MAX_SPEED_DEG_S):
+    return distance_deg / speed_deg_s * 1.5 + 1.0
 
 
 def far_pan_from(pan_deg):

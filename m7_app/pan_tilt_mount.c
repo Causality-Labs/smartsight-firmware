@@ -34,6 +34,12 @@ pan_tilt_mount_status_t pan_tilt_mount_init(pan_tilt_mount_t *mount,
     if (config->max_pan_step_cdeg <= 0 || config->max_tilt_step_cdeg <= 0)
         return PAN_TILT_MOUNT_STATUS_ERROR;
 
+    if (config->max_pan_step_cdeg > config->pan_step_limit_cdeg
+        || config->max_tilt_step_cdeg > config->tilt_step_limit_cdeg)
+    {
+        return PAN_TILT_MOUNT_STATUS_ERROR;
+    }
+
     if (servo_init(&mount->pan, &config->pan, config->pan_home_cdeg) != SERVO_STATUS_OK)
         return PAN_TILT_MOUNT_STATUS_ERROR;
 
@@ -47,6 +53,8 @@ pan_tilt_mount_status_t pan_tilt_mount_init(pan_tilt_mount_t *mount,
     mount->tilt_home_cdeg = config->tilt_home_cdeg;
     mount->max_pan_step_cdeg  = config->max_pan_step_cdeg;
     mount->max_tilt_step_cdeg  = config->max_tilt_step_cdeg;
+    mount->pan_step_limit_cdeg  = config->pan_step_limit_cdeg;
+    mount->tilt_step_limit_cdeg = config->tilt_step_limit_cdeg;
 
     mount->pan_target_cdeg  = servo_get_position(&mount->pan);
     mount->tilt_target_cdeg = servo_get_position(&mount->tilt);
@@ -147,6 +155,30 @@ pan_tilt_mount_status_t pan_tilt_mount_home(pan_tilt_mount_t *mount)
         return PAN_TILT_MOUNT_STATUS_ERROR;
 
     return pan_tilt_mount_target_position(mount, mount->pan_home_cdeg, mount->tilt_home_cdeg);
+}
+
+pan_tilt_mount_status_t pan_tilt_mount_set_max_step(pan_tilt_mount_t *mount,
+                                                    int32_t pan_step_cdeg,
+                                                    int32_t tilt_step_cdeg)
+{
+    if (mount == NULL)
+        return PAN_TILT_MOUNT_STATUS_ERROR;
+
+    if (pan_step_cdeg <= 0 || tilt_step_cdeg <= 0)
+    {
+        return PAN_TILT_MOUNT_STATUS_ERROR;
+    }
+
+    if (pan_step_cdeg > mount->pan_step_limit_cdeg
+        || tilt_step_cdeg > mount->tilt_step_limit_cdeg)
+    {
+        return PAN_TILT_MOUNT_STATUS_ERROR;
+    }
+
+    mount->max_pan_step_cdeg  = pan_step_cdeg;
+    mount->max_tilt_step_cdeg = tilt_step_cdeg;
+
+    return PAN_TILT_MOUNT_STATUS_OK;
 }
 
 

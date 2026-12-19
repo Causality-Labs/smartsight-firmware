@@ -53,6 +53,7 @@ static volatile uint32_t remote_addr = 0U;
 static QueueHandle_t xPositionQueue;
 static QueueHandle_t xCtrlQueue;
 static QueueHandle_t xTelQueue;
+static QueueHandle_t xSpeedQueue;
 
 typedef enum
 {
@@ -149,9 +150,15 @@ void message_task(void *param)
                 }
                 break;
             }
+            case SS_OP_SPEED:
+            {
+                xQueueOverwrite(xSpeedQueue, &ss_cmd.payload.speed);
+                break;
+            }
             case SS_OP_PROBE:
             {
                 PRINTF("\r\nRecieved a probe from a program..\r\n");
+                break;
             }
             default:
                 break;
@@ -183,8 +190,10 @@ void pan_tilt_task(void *param)
         },
         .pan_home_cdeg  = 9000,
         .tilt_home_cdeg = 16500,
-        .max_pan_step_cdeg  = 100,
-        .max_tilt_step_cdeg  = 100,
+        .max_pan_step_cdeg  = 75,
+        .max_tilt_step_cdeg  = 75,
+        .pan_step_limit_cdeg  = 150,
+        .tilt_step_limit_cdeg = 150,
     };
 
     pan_tilt_mount_t mount = {0};
@@ -192,6 +201,7 @@ void pan_tilt_task(void *param)
     uint8_t ctrl_cmd = 0;
     mount_state_t mount_state = DISABLED_STATE;
     telemetry_t telemetry = {0};
+    ss_speed_payload_t speed = {0};
 
     if (pan_tilt_mount_init(&mount, &pan_tilt_mount_config) != PAN_TILT_MOUNT_STATUS_OK)
     {
@@ -209,6 +219,15 @@ void pan_tilt_task(void *param)
 
     for (;;)
     {
+        if (xQueueReceive(xSpeedQueue, &speed, 0) == pdPASS)
+        {
+            if (pan_tilt_mount_set_max_step(&mount, speed.pan_step_cdeg, speed.tilt_step_cdeg)
+                != PAN_TILT_MOUNT_STATUS_OK)
+            {
+                PRINTF("Rejected speed command\r\n");
+            }
+        }
+
         switch (mount_state)
         {
             case ENABLED_STATE:
@@ -342,6 +361,12 @@ int main(void)
 
     xTelQueue = xQueueCreate(1, sizeof(telemetry_t));
     if (xTelQueue == NULL)
+    {
+        assert(false);
+    }
+
+    xSpeedQueue = xQueueCreate(1, sizeof(ss_speed_payload_t));
+    if (xSpeedQueue == NULL)
     {
         assert(false);
     }

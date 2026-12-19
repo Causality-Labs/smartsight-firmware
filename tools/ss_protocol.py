@@ -5,6 +5,7 @@ PROTOCOL_VERSION = 0x01
 
 OP_MOVE = 0x00
 OP_CTRL = 0x01
+OP_SPEED = 0x03
 OP_TELEMETRY = 0x80
 
 CTRL_ENABLE = 0x01
@@ -21,14 +22,17 @@ TIMESTAMP_MASK = 0xFFFFFFFF
 
 MOVE_FMT = "<BBHii"
 CTRL_FMT = "<BBHBBHI"
+SPEED_FMT = "<BBHii"
 TELEMETRY_FMT = "<BBHIiiHH"
 
 MOVE_SIZE = struct.calcsize(MOVE_FMT)
 CTRL_SIZE = struct.calcsize(CTRL_FMT)
+SPEED_SIZE = struct.calcsize(SPEED_FMT)
 TELEMETRY_SIZE = struct.calcsize(TELEMETRY_FMT)
 
 assert MOVE_SIZE == 12
 assert CTRL_SIZE == 12
+assert SPEED_SIZE == 12
 assert TELEMETRY_SIZE == 20
 
 
@@ -84,6 +88,22 @@ def pack_ctrl(seq, code):
         )
     except struct.error as e:
         raise ProtocolError(f"cannot pack CTRL code={code}: {e}") from e
+
+
+def pack_speed(seq, pan_step_deg, tilt_step_deg):
+    try:
+        return struct.pack(
+            SPEED_FMT,
+            PROTOCOL_VERSION,
+            OP_SPEED,
+            seq & SEQ_MASK,
+            deg_to_cdeg(pan_step_deg),
+            deg_to_cdeg(tilt_step_deg),
+        )
+    except struct.error as e:
+        raise ProtocolError(
+            f"cannot pack SPEED pan_step={pan_step_deg} tilt_step={tilt_step_deg}: {e}"
+        ) from e
 
 
 def unpack_telemetry(buf):
