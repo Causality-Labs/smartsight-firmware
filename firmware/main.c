@@ -20,7 +20,7 @@
 #include "app.h"
 #include "fsl_pwm.h"
 #include "pan_tilt_mount.h"
-#include "smartsight_message.h"
+#include "pantilt_message.h"
 
 /*******************************************************************************
  * Definitions
@@ -28,7 +28,7 @@
 #define MESSAGE_TASK_STACK_SIZE (512)
 #define PAN_TILT_TASK_STACK_SIZE (512)
 #define TELEMETRY_TASK_STACK_SIZE (512)
-#define SMARTSIGHT_EPT_ADDR (30)
+#define PANTILT_EPT_ADDR (30)
 
 /*******************************************************************************
  * Prototypes
@@ -41,8 +41,8 @@ static TaskHandle_t message_task_handle = NULL;
 static TaskHandle_t pan_tilt_task_handle = NULL;
 static TaskHandle_t telemetry_task_handle = NULL;
 
-static struct rpmsg_lite_instance *volatile smartsight_rpmsg = NULL;
-static struct rpmsg_lite_endpoint *volatile smartsight_ept = NULL;
+static struct rpmsg_lite_instance *volatile pantilt_rpmsg = NULL;
+static struct rpmsg_lite_endpoint *volatile pantilt_ept = NULL;
 
 static volatile rpmsg_queue_handle my_queue = NULL;
 static volatile uint32_t remote_addr = 0U;
@@ -71,19 +71,19 @@ typedef struct
 
 void message_task(void *param)
 {
-    ss_cmd_t ss_cmd;
+    pt_cmd_t pt_cmd;
     uint32_t len;
     int32_t result;
 
     /* Print the initial banner */
     PRINTF("\r\nRPMSG String Echo FreeRTOS RTOS API Demo...\r\n");
 
-    smartsight_rpmsg = rpmsg_lite_remote_init((void *)RPMSG_LITE_SHMEM_BASE, RPMSG_LITE_LINK_ID, RL_NO_FLAGS);
+    pantilt_rpmsg = rpmsg_lite_remote_init((void *)RPMSG_LITE_SHMEM_BASE, RPMSG_LITE_LINK_ID, RL_NO_FLAGS);
 
-    rpmsg_lite_wait_for_link_up(smartsight_rpmsg, RL_BLOCK);
+    rpmsg_lite_wait_for_link_up(pantilt_rpmsg, RL_BLOCK);
 
-    my_queue = rpmsg_queue_create(smartsight_rpmsg);
-    smartsight_ept   = rpmsg_lite_create_ept(smartsight_rpmsg, SMARTSIGHT_EPT_ADDR, rpmsg_queue_rx_cb, my_queue);
+    my_queue = rpmsg_queue_create(pantilt_rpmsg);
+    pantilt_ept   = rpmsg_lite_create_ept(pantilt_rpmsg, PANTILT_EPT_ADDR, rpmsg_queue_rx_cb, my_queue);
 
     /*
      * Introduce some delay to avoid NS announce message not being captured by the master side.
@@ -91,18 +91,18 @@ void message_task(void *param)
      * before the nameservice_isr_cb is registered on the master side.
      */
     vTaskDelay(pdMS_TO_TICKS(1000));
-    (void)rpmsg_ns_announce(smartsight_rpmsg, smartsight_ept, "rpmsg-raw", RL_NS_CREATE);
+    (void)rpmsg_ns_announce(pantilt_rpmsg, pantilt_ept, "rpmsg-raw", RL_NS_CREATE);
 
     PRINTF("\r\nNameservice sent, ready for incoming messages...\r\n");
 
     for (;;)
     {
         /* Get RPMsg rx buffer with message */
-        result = rpmsg_queue_recv(smartsight_rpmsg,
+        result = rpmsg_queue_recv(pantilt_rpmsg,
                                   my_queue,
                                   (uint32_t *)&remote_addr, 
-                                  (char *)&ss_cmd,
-                                  sizeof(ss_cmd),
+                                  (char *)&pt_cmd,
+                                  sizeof(pt_cmd),
                                   &len,
                                   RL_BLOCK);
         if (result != RL_SUCCESS)
@@ -110,52 +110,52 @@ void message_task(void *param)
             continue;
         }
 
-        if (len < sizeof(ss_header_t))
+        if (len < sizeof(pt_header_t))
         {
             continue;
         }
 
-        if (ss_cmd.header.version != SS_PROTOCOL_VERSION)
+        if (pt_cmd.header.version != PT_PROTOCOL_VERSION)
         {
             continue;
         }
 
-        if (len !=  sizeof(ss_cmd_t))
+        if (len !=  sizeof(pt_cmd_t))
         {
             continue;
         }
 
-        switch (ss_cmd.header.opcode)
+        switch (pt_cmd.header.opcode)
         {
-            case SS_OP_MOVE:
+            case PT_OP_MOVE:
             {
                 pan_tilt_position_t position_data;
-                position_data.pan_position_cdeg  = ss_cmd.payload.position.pan_cdeg;
-                position_data.tilt_position_cdeg  = ss_cmd.payload.position.tilt_cdeg;
+                position_data.pan_position_cdeg  = pt_cmd.payload.position.pan_cdeg;
+                position_data.tilt_position_cdeg  = pt_cmd.payload.position.tilt_cdeg;
                 xQueueOverwrite(xPositionQueue, &position_data);
                 break;
             }
-            case SS_OP_CTRL:
+            case PT_OP_CTRL:
             {
-                if (ss_cmd.payload.ctrl.ctrl < SS_CTRL_ENABLE
-                    || ss_cmd.payload.ctrl.ctrl > SS_CTRL_HOME)
+                if (pt_cmd.payload.ctrl.ctrl < PT_CTRL_ENABLE
+                    || pt_cmd.payload.ctrl.ctrl > PT_CTRL_HOME)
                 {
-                    PRINTF("\r\nInvalid CTRL payload 0x%02X\r\n", ss_cmd.payload.ctrl.ctrl);
+                    PRINTF("\r\nInvalid CTRL payload 0x%02X\r\n", pt_cmd.payload.ctrl.ctrl);
                     break;
                 }
 
-                if (xQueueSend(xCtrlQueue, &ss_cmd.payload.ctrl.ctrl, 0) != pdPASS)
+                if (xQueueSend(xCtrlQueue, &pt_cmd.payload.ctrl.ctrl, 0) != pdPASS)
                 {
                     PRINTF("\r\nCtrl Queue is full message was dropped...\r\n");
                 }
                 break;
             }
-            case SS_OP_SPEED:
+            case PT_OP_SPEED:
             {
-                xQueueOverwrite(xSpeedQueue, &ss_cmd.payload.speed);
+                xQueueOverwrite(xSpeedQueue, &pt_cmd.payload.speed);
                 break;
             }
-            case SS_OP_PROBE:
+            case PT_OP_PROBE:
             {
                 PRINTF("\r\nRecieved a probe from a program..\r\n");
                 break;
@@ -201,7 +201,7 @@ void pan_tilt_task(void *param)
     uint8_t ctrl_cmd = 0;
     mount_state_t mount_state = DISABLED_STATE;
     telemetry_t telemetry = {0};
-    ss_speed_payload_t speed = {0};
+    pt_speed_payload_t speed = {0};
 
     if (pan_tilt_mount_init(&mount, &pan_tilt_mount_config) != PAN_TILT_MOUNT_STATUS_OK)
     {
@@ -234,13 +234,13 @@ void pan_tilt_task(void *param)
             {
                 if (xQueueReceive(xCtrlQueue, &ctrl_cmd, 0) == pdPASS)
                 {
-                    if (ctrl_cmd == SS_CTRL_DISABLE)
+                    if (ctrl_cmd == PT_CTRL_DISABLE)
                     {
                         pan_tilt_mount_stop(&mount);
                         pan_tilt_mount_disable(&mount);
                         mount_state = DISABLED_STATE;
                     }
-                    else if (ctrl_cmd == SS_CTRL_HOME)
+                    else if (ctrl_cmd == PT_CTRL_HOME)
                     {
                         pan_tilt_mount_home(&mount);
                     }
@@ -263,7 +263,7 @@ void pan_tilt_task(void *param)
             {
                 if (xQueueReceive(xCtrlQueue, &ctrl_cmd, 0) == pdPASS)
                 {
-                    if (ctrl_cmd == SS_CTRL_ENABLE)
+                    if (ctrl_cmd == PT_CTRL_ENABLE)
                     {
                         pan_tilt_mount_enable(&mount);
                         mount_state = ENABLED_STATE;
@@ -289,9 +289,9 @@ void pan_tilt_task(void *param)
         telemetry.timestamp_ms = pdTICKS_TO_MS(xTaskGetTickCount());
 
         if (mount_state == ENABLED_STATE)
-            telemetry.status |= SS_STATUS_ENABLED;
+            telemetry.status |= PT_STATUS_ENABLED;
         else
-            telemetry.status &= ~SS_STATUS_ENABLED;
+            telemetry.status &= ~PT_STATUS_ENABLED;
 
         xQueueOverwrite(xTelQueue, &telemetry);
         xTaskNotifyGive(telemetry_task_handle);
@@ -305,10 +305,10 @@ void pan_tilt_task(void *param)
 void telemetry_task(void *param)
 {
     telemetry_t telemetry;
-    ss_tel_t ss_telemetry = {0};
-    ss_telemetry.header.version = SS_PROTOCOL_VERSION;
-    ss_telemetry.header.sequence = 0;
-    ss_telemetry.header.opcode = SS_OP_TELEMETRY;
+    pt_tel_t pt_telemetry = {0};
+    pt_telemetry.header.version = PT_PROTOCOL_VERSION;
+    pt_telemetry.header.sequence = 0;
+    pt_telemetry.header.opcode = PT_OP_TELEMETRY;
 
     for (;;)
     {
@@ -319,20 +319,20 @@ void telemetry_task(void *param)
             continue;
         }
 
-        ss_telemetry.header.sequence++;
+        pt_telemetry.header.sequence++;
 
-        ss_telemetry.timestamp_ms = telemetry.timestamp_ms;
-        ss_telemetry.status = telemetry.status;
-        ss_telemetry.pan_cdeg = telemetry.pan_cdeg;
-        ss_telemetry.tilt_cdeg = telemetry.tilt_cdeg;
+        pt_telemetry.timestamp_ms = telemetry.timestamp_ms;
+        pt_telemetry.status = telemetry.status;
+        pt_telemetry.pan_cdeg = telemetry.pan_cdeg;
+        pt_telemetry.tilt_cdeg = telemetry.tilt_cdeg;
 
         if (remote_addr != 0)
         {
-            (void)rpmsg_lite_send(smartsight_rpmsg,
-                                          smartsight_ept,
+            (void)rpmsg_lite_send(pantilt_rpmsg,
+                                          pantilt_ept,
                                           remote_addr,
-                                          (char *)&ss_telemetry,
-                                          sizeof(ss_telemetry),
+                                          (char *)&pt_telemetry,
+                                          sizeof(pt_telemetry),
                                           RL_DONT_BLOCK);
         }
 
@@ -365,7 +365,7 @@ int main(void)
         assert(false);
     }
 
-    xSpeedQueue = xQueueCreate(1, sizeof(ss_speed_payload_t));
+    xSpeedQueue = xQueueCreate(1, sizeof(pt_speed_payload_t));
     if (xSpeedQueue == NULL)
     {
         assert(false);

@@ -4,10 +4,10 @@ import os
 import mount_spec as spec
 from helpers import at_position, travel_timeout
 from minitest import TestCase
-from ss_transport import DEFAULT_DEVICE, Link
+from pt_transport import DEFAULT_DEVICE, Link
 
-DEVICE_ENV = "SS_DEVICE"
-SKIP_MOTION_ENV = "SS_SKIP_MOTION"
+DEVICE_ENV = "PT_DEVICE"
+SKIP_MOTION_ENV = "PT_SKIP_MOTION"
 
 _link = None
 _link_error = None

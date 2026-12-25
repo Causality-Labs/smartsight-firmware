@@ -1,4 +1,4 @@
-# smartsight Firmware
+# pantilt-mount firmware
 
 Cortex-M7 firmware for the i.MX8M Plus (FRDM-IMX8MP), built with the MCUXpresso SDK.
 The SDK has no FRDM board, so we build for `evkmimx8mp` with FRDM-adapted board files.
@@ -57,14 +57,14 @@ The M7 is started from Linux with remoteproc. The M7 debug console is UART4, so 
 
    ```bash
    # On the host
-   scp firmware/build/smartsight_firmware_cm7.elf root@10.10.10.28:/lib/firmware/
+   scp firmware/build/pantilt_firmware_cm7.elf root@10.10.10.28:/lib/firmware/
    ```
 
 2. Tell remoteproc which firmware file to load:
 
    ```bash
    # On the target
-   echo -n smartsight_firmware_cm7.elf > /sys/class/remoteproc/remoteproc0/firmware
+   echo -n pantilt_firmware_cm7.elf > /sys/class/remoteproc/remoteproc0/firmware
    ```
 
 3. Check that the M7 isn't already running. If the state is `running`, stop it first (step 5):
@@ -96,7 +96,7 @@ To load a new build, stop the M7, copy the new `.elf` over the old one, and star
 | What | Where |
 |---|---|
 | Application code | `firmware/main.c` |
-| RPMsg message format | `include/smartsight_message.h` |
+| RPMsg message format | `include/pantilt_message.h` |
 | Enabled drivers/components | `firmware/prj.conf` |
 | Board setup (FRDM changes) | `firmware/evkmimx8mp/evkmimx8mp/` |
 | Pins, startup, debug UART | `firmware/evkmimx8mp/remote/` |
