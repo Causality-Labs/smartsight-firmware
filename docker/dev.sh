@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build the image (if needed) and open a shell with the firmware dir mounted at /workspace
+# Build the image (if needed) and open a shell with the repo root mounted at /workspace
 set -euo pipefail
 
 IMAGE=imx8mp-m7-dev
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-FW_DIR="$(dirname "$SCRIPT_DIR")"
+REPO_DIR="$(dirname "$SCRIPT_DIR")"
 
 if [[ "${1:-}" == "--rebuild" ]] || ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
     docker build \
@@ -21,6 +21,6 @@ for d in /dev/ttyUSB* /dev/ttyACM*; do
 done
 
 exec docker run --rm -it \
-    -v "$FW_DIR":/workspace \
+    -v "$REPO_DIR":/workspace \
     "${DEVICES[@]}" \
     "$IMAGE" "$@"

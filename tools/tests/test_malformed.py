@@ -1,7 +1,7 @@
 import struct
 
 import mount_spec as spec
-import ss_protocol as proto
+import pt_protocol as proto
 from helpers import at_position, build_raw, observe, pose
 from testbase import DisabledTestCase, HomedTestCase, motion
 

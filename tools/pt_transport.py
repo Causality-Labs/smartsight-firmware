@@ -4,7 +4,7 @@ import threading
 import time
 from collections import deque, namedtuple
 
-import ss_protocol as proto
+import pt_protocol as proto
 
 DEFAULT_DEVICE = "/dev/rpmsg0"
 RPMSG_MAX_PAYLOAD = 496
@@ -49,7 +49,7 @@ class Link:
 
         self._fd = os.open(self._device, os.O_RDWR)
         self._stop.clear()
-        self._reader = threading.Thread(target=self._read_loop, name="ss-reader", daemon=True)
+        self._reader = threading.Thread(target=self._read_loop, name="pt-reader", daemon=True)
         self._reader.start()
 
     def close(self):
