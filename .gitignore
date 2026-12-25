@@ -3,7 +3,20 @@ mcuxpresso-sdk/
 
 # Build output
 build/
-m7_app/build/
+*.o
+*.a
+
+# Kernel module build output
+*.ko
+*.mod
+*.mod.c
+.*.cmd
+.tmp_versions/
+Module.symvers
+modules.order
+
+# Userland test program
+pantilt-test
 
 # Python
 __pycache__/
