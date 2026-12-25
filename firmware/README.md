@@ -3,17 +3,12 @@
 Cortex-M7 firmware for the i.MX8M Plus (FRDM-IMX8MP), built with the MCUXpresso SDK.
 The SDK has no FRDM board, so we build for `evkmimx8mp` with FRDM-adapted board files.
 
-```
-firmware/
-├── docker/           # build environment
-├── m7_app/           # our application (freestanding SDK project)
-└── mcuxpresso-sdk/   # MCUXpresso SDK (not committed, don't edit)
-```
+Paths below are relative to the repo root unless they start with `/workspace`.
 
 ## Docker
 
 The image contains the Arm GNU toolchain, CMake/Ninja, west and the SDK's Python dependencies.
-The `firmware/` folder is mounted at `/workspace`, so files are shared with the host.
+The repo root is mounted at `/workspace`, so files are shared with the host.
 
 ```bash
 ./docker/dev.sh            # build the image (first run) and open a shell
@@ -42,13 +37,13 @@ Inside the container, from the SDK folder:
 cd /workspace/mcuxpresso-sdk/mcuxsdk
 
 # First build, or after changing config / adding files
-west build -b evkmimx8mp /workspace/m7_app -d /workspace/m7_app/build --config release -p always
+west build -b evkmimx8mp /workspace/firmware -d /workspace/firmware/build --config release -p always
 
 # Rebuild after code changes
-west build -d /workspace/m7_app/build
+west build -d /workspace/firmware/build
 ```
 
-Output in `m7_app/build/`:
+Output in `firmware/build/`:
 - `.elf` for Linux remoteproc
 - `.bin` for U-Boot `bootaux`
 
@@ -62,7 +57,7 @@ The M7 is started from Linux with remoteproc. The M7 debug console is UART4, so 
 
    ```bash
    # On the host
-   scp m7_app/build/smartsight_firmware_cm7.elf root@10.10.10.28:/lib/firmware/
+   scp firmware/build/smartsight_firmware_cm7.elf root@10.10.10.28:/lib/firmware/
    ```
 
 2. Tell remoteproc which firmware file to load:
@@ -100,7 +95,8 @@ To load a new build, stop the M7, copy the new `.elf` over the old one, and star
 
 | What | Where |
 |---|---|
-| Application code | `m7_app/main.c` |
-| Enabled drivers/components | `m7_app/prj.conf` |
-| Board setup (FRDM changes) | `m7_app/evkmimx8mp/evkmimx8mp/` |
-| Pins, startup, debug UART | `m7_app/evkmimx8mp/remote/` |
+| Application code | `firmware/main.c` |
+| RPMsg message format | `include/smartsight_message.h` |
+| Enabled drivers/components | `firmware/prj.conf` |
+| Board setup (FRDM changes) | `firmware/evkmimx8mp/evkmimx8mp/` |
+| Pins, startup, debug UART | `firmware/evkmimx8mp/remote/` |

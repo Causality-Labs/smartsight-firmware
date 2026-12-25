@@ -6,6 +6,9 @@
 
 obj-m := pantilt-mount.o
 
+# Headers shared with the firmware and userland
+ccflags-y += -I$(src)/../include
+
 SRC := $(shell pwd)
 KERNEL_SRC ?= /lib/modules/$(shell uname -r)/build
 

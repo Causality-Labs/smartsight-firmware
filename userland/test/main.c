@@ -9,7 +9,8 @@
 #include <sys/ioctl.h>
 #include <sys/wait.h>
 
-#include "../kernel/pantilt-mount-ioctl.h"
+#include "pantilt-mount-ioctl.h"
+#include "pantilt.h"
 
 #define DEVICE_PATH "/dev/pantilt-mount"
 
@@ -277,6 +278,51 @@ static void test_ioctl_enable_home(int fd)
 	}
 }
 
+// test 9: the same kind of position calls, but through libpantilt
+static void test_library(void)
+{
+	int32_t pan = 0;
+	int32_t tilt = 0;
+
+	pantilt_t *pt = pantilt_open(DEVICE_PATH);
+	if (pt == NULL)
+	{
+		perror("pantilt_open failed");
+		return;
+	}
+
+	if (pantilt_enable(pt) < 0)
+	{
+		perror("pantilt_enable failed");
+	}
+
+	if (pantilt_set_position(pt, 20, 10) < 0)
+	{
+		perror("pantilt_set_position failed");
+	}
+
+	if (pantilt_get_position(pt, &pan, &tilt) < 0)
+	{
+		perror("pantilt_get_position failed");
+	}
+	else
+	{
+		printf("library position: pan = %d, tilt = %d\n", pan, tilt);
+	}
+
+	if (pantilt_home(pt) < 0)
+	{
+		perror("pantilt_home failed");
+	}
+
+	if (pantilt_disable(pt) < 0)
+	{
+		perror("pantilt_disable failed");
+	}
+
+	pantilt_close(pt);
+}
+
 int main(void)
 {
 	int fd = open(DEVICE_PATH, O_RDWR);
@@ -296,6 +342,7 @@ int main(void)
 	test_nonblocking_read();
 	test_ioctl_position(fd);
 	test_ioctl_enable_home(fd);
+	test_library();
 
 	close(fd);
 	return 0;

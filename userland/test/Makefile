@@ -10,14 +10,23 @@ CC := $(CROSS_COMPILE)gcc
 
 TARGET := pantilt-test
 CFLAGS += -Wall -Wextra -O2
+CPPFLAGS += -I../../include -I../lib
 LDFLAGS += -static
+
+LIB := ../lib/libpantilt.a
 
 all: $(TARGET)
 
-$(TARGET): main.c
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
+$(TARGET): main.c $(LIB)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^
+
+# Always ask the library's Makefile whether it is up to date
+$(LIB): FORCE
+	$(MAKE) -C ../lib
 
 clean:
 	rm -f $(TARGET)
 
-.PHONY: all clean
+FORCE:
+
+.PHONY: all clean FORCE

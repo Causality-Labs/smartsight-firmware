@@ -52,6 +52,7 @@ mcux_add_source(
 
 mcux_add_include(
     INCLUDES .
+             ../include
 )
 mcux_add_configuration(
     CC "-D__USE_SHMEM"

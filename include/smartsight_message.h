@@ -1,7 +1,12 @@
 #ifndef SMARTSIGHT_MESSAGE_H
 #define SMARTSIGHT_MESSAGE_H
 
+/* Shared by the M7 firmware and the kernel driver. */
+#ifdef __KERNEL__
+#include <linux/types.h>
+#else
 #include <stdint.h>
+#endif
 
 #define SS_PROTOCOL_VERSION 0x01
 
