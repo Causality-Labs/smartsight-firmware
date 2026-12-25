@@ -25,6 +25,8 @@ typedef struct
     int32_t tilt_home_cdeg;
     int32_t max_pan_step_cdeg;
     int32_t max_tilt_step_cdeg;
+    int32_t pan_step_limit_cdeg;
+    int32_t tilt_step_limit_cdeg;
 } pan_tilt_mount_config_t;
 
 typedef struct
@@ -35,6 +37,8 @@ typedef struct
     int32_t tilt_home_cdeg;
     int32_t max_pan_step_cdeg;
     int32_t max_tilt_step_cdeg;
+    int32_t pan_step_limit_cdeg;
+    int32_t tilt_step_limit_cdeg;
     int32_t pan_target_cdeg;
     int32_t tilt_target_cdeg;
 } pan_tilt_mount_t;
@@ -56,6 +60,9 @@ bool pan_tilt_mount_tilt_at_target(const pan_tilt_mount_t *mount);
 pan_tilt_move_status_t pan_tilt_mount_move(pan_tilt_mount_t *mount);
 pan_tilt_mount_status_t pan_tilt_mount_stop(pan_tilt_mount_t *mount);
 pan_tilt_mount_status_t pan_tilt_mount_home(pan_tilt_mount_t *mount);
+pan_tilt_mount_status_t pan_tilt_mount_set_max_step(pan_tilt_mount_t *mount,
+                                                    int32_t pan_step_cdeg,
+                                                    int32_t tilt_step_cdeg);
 pan_tilt_mount_status_t pan_tilt_mount_get_curr_pos(pan_tilt_mount_t *mount, int32_t *pan_pos, int32_t *tilt_pos);
 pan_tilt_mount_status_t pan_tilt_mount_enable(pan_tilt_mount_t *mount);
 pan_tilt_mount_status_t pan_tilt_mount_disable(pan_tilt_mount_t *mount);

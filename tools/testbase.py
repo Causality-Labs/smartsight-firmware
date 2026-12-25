@@ -80,16 +80,21 @@ class LinkTestCase(TestCase):
         self.link.disable()
         self.wait(lambda t: not t.enabled, spec.STATE_TIMEOUT_S)
 
+    def reset_speed(self):
+        self.link.send_speed(spec.DEFAULT_STEP_DEG, spec.DEFAULT_STEP_DEG)
+
 
 class DisabledTestCase(LinkTestCase):
     def setUp(self):
         self.addCleanup(self.disable_and_wait)
+        self.reset_speed()
         self.disable_and_wait()
 
 
 class HomedTestCase(LinkTestCase):
     def setUp(self):
         self.addCleanup(self.disable_and_wait)
+        self.reset_speed()
         self.enable_and_wait()
         self.rehome()
 

@@ -76,6 +76,9 @@ class Link:
     def send_ctrl(self, code):
         self.send_raw(proto.pack_ctrl(self._next_seq(), code))
 
+    def send_speed(self, pan_step_deg, tilt_step_deg):
+        self.send_raw(proto.pack_speed(self._next_seq(), pan_step_deg, tilt_step_deg))
+
     def enable(self):
         self.send_ctrl(proto.CTRL_ENABLE)
 
